@@ -5,6 +5,6 @@ edition = "2024"
 description = "A BSON library wrapper to attempt to simplify working with BSON format."
 readme = "README.md"
 license = "LGPL-3.0-or-later"
-repository = ""
+repository = "https://github.com/LiveUser/easy_bson"
 [dependencies]
 bson = "3.1.0"
