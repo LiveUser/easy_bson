@@ -1,0 +1,10 @@
+[package]
+name = "easy_bson"
+version = "0.1.0"
+edition = "2024"
+description = "A BSON library wrapper to attempt to simplify working with BSON format."
+readme = "README.md"
+license = "LGPL-3.0-or-later"
+repository = ""
+[dependencies]
+bson = "3.1.0"
