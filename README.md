@@ -1,5 +1,6 @@
 # Easy BSON
-A BSON library wrapper to attempt to simplify working with BSON format.
+A BSON library wrapper to attempt to simplify working with BSON format.\
+Hecho en Puerto Rico por Radamés Jomuel Valentín Reyes
 ## Note:
 Now supports:
 - Number
@@ -14,6 +15,8 @@ This is the core of the library. Everything is stored as a Map. All functions ar
 - object
 Do not touch. Use the functions to interact instead.
 #### Functions
+- new
+Returns a new Map
 - insert
 Inserts the desired key/value pair
 - remove

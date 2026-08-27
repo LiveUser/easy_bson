@@ -121,6 +121,11 @@ impl Map {
             }
         }
     }
+    pub fn new() -> Map{
+        return Map{
+            object: HashMap::new(),
+        };
+    }
 }
 
 #[cfg(test)]
@@ -129,12 +134,8 @@ mod tests {
 
     #[test]
     fn test() {
-        let mut map:Map = Map { 
-            object: HashMap::new(),
-        };
-        let mut nested_map:Map = Map {
-            object: HashMap::new(),
-        };
+        let mut map:Map = Map::new();
+        let mut nested_map:Map = Map::new();
         map.insert("message".to_string(), Dynamic::String("Hello World".to_string()));
         nested_map.insert("second_message".to_string(), Dynamic::String("Yo Soy Boricua".to_string()));
         map.insert("object".to_string(), Dynamic::Map(nested_map));
