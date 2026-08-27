@@ -9,10 +9,41 @@ pub enum Dynamic{
     Number(f64),
     Boolean(bool),
     String(String),
+    Map(Map),
     List(Vec<Dynamic>),
-    //Map(Map),
-    //MapList(Vec<Map>),
     Null,
+}
+fn parse_raw_bson(value: RawBsonRef<'_>) -> Dynamic {
+    match value {
+        RawBsonRef::Double(n) => Dynamic::Number(n),
+        RawBsonRef::Int32(n) => Dynamic::Number(n as f64),
+        RawBsonRef::Int64(n) => Dynamic::Number(n as f64),
+        RawBsonRef::Boolean(b) => Dynamic::Boolean(b),
+        RawBsonRef::String(s) => Dynamic::String(s.to_string()),
+        RawBsonRef::Null => Dynamic::Null,
+
+        RawBsonRef::Array(arr) => {
+            let mut list = Vec::new();
+            for item in arr {
+                if let Ok(v) = item {
+                    list.push(parse_raw_bson(v));
+                }
+            }
+            Dynamic::List(list)
+        }
+
+        RawBsonRef::Document(doc) => {
+            let mut map = HashMap::new();
+            for kv in doc {
+                if let Ok((key, raw)) = kv {
+                    map.insert(key.to_string(), parse_raw_bson(raw));
+                }
+            }
+            Dynamic::Map(Map { object: map })
+        }
+
+        _ => Dynamic::Null,
+    }
 }
 #[derive(Debug, Clone)]
 pub struct Map{
@@ -35,79 +66,22 @@ impl Map {
             }
         }
     }
-    pub fn load_from_bytes(bytes:Vec<u8>) -> Result<Map,EasyBsonError>{
+    pub fn load_from_bytes(bytes: Vec<u8>) -> Result<Map, EasyBsonError> {
         match RawDocument::from_bytes(&bytes) {
-            Err(_) => {
-                return Err(EasyBsonError { 
-                    message: "Error Reading BSON".to_string() 
-                });
-            },
-            Ok(document)=>{
-                let mut new_map:HashMap<String,Dynamic> = HashMap::new();
-                for item in document{
-                    match item {
-                        Err(_)=>{
-                            //DO nothing
-                        },
-                        Ok(raw_bson)=>{
-                            //TODO: Add element to new_map as type Dynamic
-                            let (key,value) = raw_bson;
-                            match value {
-                                RawBsonRef::Double(double)=>{
-                                    new_map.insert(key.to_string(), Dynamic::Number(double));
-                                },
-                                RawBsonRef::Int32(integer)=>{
-                                    new_map.insert(key.to_string(), Dynamic::Number(integer as f64));
-                                },
-                                RawBsonRef::Int64(integer)=>{
-                                    new_map.insert(key.to_string(), Dynamic::Number(integer as f64));
-                                },
-                                RawBsonRef::String(string)=>{
-                                    new_map.insert(key.to_string(), Dynamic::String(string.to_string()));
-                                },
-                                RawBsonRef::Boolean(boolean)=>{
-                                    new_map.insert(key.to_string(), Dynamic::Boolean(boolean));
-                                },
-                                RawBsonRef::Array(list)=>{
-                                    let mut new_list:Vec<Dynamic> = Vec::new();
-                                    for array_item in list{
-                                        match array_item {
-                                            Err(_)=>{
-                                                //Do nothing
-                                            },
-                                            Ok(list_value)=>{
-                                                match list_value {
-                                                    RawBsonRef::Double(double)=>{
-                                                        new_list.push(Dynamic::Number(double));
-                                                    },
-                                                    RawBsonRef::Int32(integer)=>{
-                                                        new_list.push(Dynamic::Number(integer as f64));
-                                                    },
-                                                    RawBsonRef::Int64(integer)=>{
-                                                        new_list.push(Dynamic::Number(integer as f64));
-                                                    },
-                                                    RawBsonRef::String(string)=>{
-                                                        new_list.push(Dynamic::String(string.to_string()));
-                                                    },
-                                                    RawBsonRef::Boolean(boolean)=>{
-                                                        new_list.push(Dynamic::Boolean(boolean));
-                                                    },
-                                                    _ => (),
-                                                }
-                                            },
-                                        }
-                                    }
-                                    new_map.insert(key.to_string(), Dynamic::List(new_list));
-                                },
-                                _ => (),
-                            }
-                        },
+            Err(_) => Err(EasyBsonError {
+                message: "Error Reading BSON".to_string(),
+            }),
+            Ok(document) => {
+                let mut new_map = HashMap::new();
+            
+                for item in document {
+                    if let Ok((key, raw_value)) = item {
+                        new_map.insert(key.to_string(), parse_raw_bson(raw_value));
                     }
                 }
-                return Ok(Map{
-                    object: new_map,
-                });
-            },
+            
+                Ok(Map { object: new_map })
+            }
         }
     }
     pub fn save_as_bytes(&self) -> Result<Vec<u8>, EasyBsonError> {
@@ -117,14 +91,20 @@ impl Map {
                 Dynamic::Number(n) => Bson::Double(*n),
                 Dynamic::Boolean(b) => Bson::Boolean(*b),
                 Dynamic::String(s) => Bson::String(s.clone()),
-                Dynamic::List(list) => {
-                    let mut bson_arr = Vec::new();
-                    for item in list {
-                        bson_arr.push(to_bson(item));
-                    }
-                    Bson::Array(bson_arr)
-                }
                 Dynamic::Null => Bson::Null,
+            
+                Dynamic::List(list) => {
+                    let arr = list.iter().map(|v| to_bson(v)).collect();
+                    Bson::Array(arr)
+                }
+            
+                Dynamic::Map(map) => {
+                    let mut doc = Document::new();
+                    for (k, v) in &map.object {
+                        doc.insert(k.clone(), to_bson(v));
+                    }
+                    Bson::Document(doc)
+                }
             }
         }
 
@@ -152,7 +132,12 @@ mod tests {
         let mut map:Map = Map { 
             object: HashMap::new(),
         };
+        let mut nested_map:Map = Map {
+            object: HashMap::new(),
+        };
         map.insert("message".to_string(), Dynamic::String("Hello World".to_string()));
+        nested_map.insert("second_message".to_string(), Dynamic::String("Yo Soy Boricua".to_string()));
+        map.insert("object".to_string(), Dynamic::Map(nested_map));
         match map.save_as_bytes() {
             Err(_)=>{
                 //Do nothing
@@ -166,6 +151,17 @@ mod tests {
                         match map_02.get("message".to_string()) {
                             Dynamic::String(message)=>{
                                 println!("{}",message);
+                            },
+                            _=>(),
+                        }
+                        match map_02.get("object".to_string()) {
+                            Dynamic::Map(mut nested_map)=>{
+                                match nested_map.get("second_message".to_string()) {
+                                    Dynamic::String(second_message)=>{
+                                        println!("{}",second_message);
+                                    },
+                                    _=>(),
+                                }
                             },
                             _=>(),
                         }
