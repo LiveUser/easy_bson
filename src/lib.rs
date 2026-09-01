@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use bson::{Document,Bson,RawBsonRef, RawDocument};
 
 pub struct EasyBsonError{
-    message:String,
+    pub message:String,
 }
 #[derive(Debug, Clone)]
 pub enum Dynamic{
