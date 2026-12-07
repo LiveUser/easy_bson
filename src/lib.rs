@@ -6,7 +6,9 @@ pub struct EasyBsonError{
 }
 #[derive(Debug, Clone)]
 pub enum Dynamic{
-    Number(f64),
+    UnsignedInteger(u64),
+    Integer(i64),
+    Float(f64),
     Boolean(bool),
     String(String),
     Map(Map),
@@ -15,9 +17,9 @@ pub enum Dynamic{
 }
 fn parse_raw_bson(value: RawBsonRef<'_>) -> Dynamic {
     match value {
-        RawBsonRef::Double(n) => Dynamic::Number(n),
-        RawBsonRef::Int32(n) => Dynamic::Number(n as f64),
-        RawBsonRef::Int64(n) => Dynamic::Number(n as f64),
+        RawBsonRef::Double(n) => Dynamic::Float(n),
+        RawBsonRef::Int32(n) => Dynamic::Integer(n as i64),
+        RawBsonRef::Int64(n) => Dynamic::Integer(n),
         RawBsonRef::Boolean(b) => Dynamic::Boolean(b),
         RawBsonRef::String(s) => Dynamic::String(s.to_string()),
         RawBsonRef::Null => Dynamic::Null,
@@ -88,7 +90,15 @@ impl Map {
         // Recursive nested conversion function scoped entirely inside save_as_bytes
         fn to_bson(value: &Dynamic) -> Bson {
             match value {
-                Dynamic::Number(n) => Bson::Double(*n),
+                Dynamic::Integer(n) => Bson::Int64(*n),
+                Dynamic::UnsignedInteger(n) => {
+                    if *n <= i64::MAX as u64 {
+                        Bson::Int64(*n as i64)
+                    } else {
+                        Bson::Double(*n as f64)
+                    }
+                }
+                Dynamic::Float(n) => Bson::Double(*n),
                 Dynamic::Boolean(b) => Bson::Boolean(*b),
                 Dynamic::String(s) => Bson::String(s.clone()),
                 Dynamic::Null => Bson::Null,

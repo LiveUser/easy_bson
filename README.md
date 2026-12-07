@@ -1,19 +1,26 @@
 # Easy BSON
 A BSON library wrapper to attempt to simplify working with BSON format.\
 Hecho en Puerto Rico por Radamés Jomuel Valentín Reyes
+
 ## Note:
 Now supports:
-- Number
+- Integer (signed)
+- UnsignedInteger
+- Float
 - Boolean
 - String
 - Map (and nested maps)
 - List
+
 ## Classes
+
 ### Map
 This is the core of the library. Everything is stored as a Map. All functions are within the map.
+
 #### Properties
 - object
 Do not touch. Use the functions to interact instead.
+
 #### Functions
 - new
 Returns a new Map
@@ -27,18 +34,30 @@ Returns a dynamic enum with the value asociated with the key
 Returns a Map from the loaded BSON bytes
 - save_as_bytes
 Returns BSON bytes for the current Map
+
 ### EasyBsonError
+
 #### Properties
 - message
 An error message
+
 ## Enums
+
 ### Dynamic
+
 #### Enum Values
-- Number
+- Integer
+Signed integer. Stored as a BSON Int64.
+- UnsignedInteger
+Unsigned integer. Stored as a BSON Int64 when it fits; otherwise falls back to a BSON Double.
+- Float
+Floating point number. Stored as a BSON Double.
 - Boolean
 - String
+- Map
 - List
 - Null
+
 ## Full example
 ~~~rs
 let mut map:Map = Map { 
