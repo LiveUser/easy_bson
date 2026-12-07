@@ -1,6 +1,6 @@
 [package]
 name = "easy_bson"
-version = "0.1.3"
+version = "0.1.4"
 edition = "2024"
 description = "A BSON library wrapper to attempt to simplify working with BSON format."
 readme = "README.md"
